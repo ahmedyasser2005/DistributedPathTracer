@@ -2,4 +2,26 @@
   <Configurations>
     <Platform Name="x64" />
   </Configurations>
+  <Folder Name="/Extra/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="LICENSE.txt" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="DPT.Application/DPT.Application.vcxproj" Id="e1d0e94b-0388-4135-8c7b-ebf047384ea4">
+    <BuildDependency Project="DPT.Compute/DPT.Compute.vcxproj" />
+    <BuildDependency Project="DPT.Core/DPT.Core.vcxproj" />
+    <BuildDependency Project="DPT.Distributed/DPT.Distributed.vcxproj" />
+    <BuildDependency Project="DPT.Platform/DPT.Platform.vcxproj" />
+  </Project>
+  <Project Path="DPT.Compute/DPT.Compute.vcxproj" Id="ce758d9f-51df-4dd5-8de2-df34f720c171" />
+  <Project Path="DPT.Core/DPT.Core.vcxproj" Id="a376fb5d-72d5-4b46-bb20-ea1df8915e27" />
+  <Project Path="DPT.Distributed/DPT.Distributed.vcxproj" Id="5cffce74-c3d7-4817-a5d2-097823a9b343" />
+  <Project Path="DPT.Experiments/DPT.Experiments.vcxproj" Id="d8b053a3-73f5-4454-afd9-ca563d55e650" />
+  <Project Path="DPT.Graphics/DPT.Graphics.vcxproj" Id="47775c3d-4ead-4b1b-9ea3-b7f04396c87d">
+    <BuildDependency Project="DPT.Core/DPT.Core.vcxproj" />
+  </Project>
+  <Project Path="DPT.Platform/DPT.Platform.vcxproj" Id="d1154ab8-b4f1-4b50-9d18-9bd2a9e4ef34">
+    <BuildDependency Project="DPT.Core/DPT.Core.vcxproj" />
+  </Project>
 </Solution>
