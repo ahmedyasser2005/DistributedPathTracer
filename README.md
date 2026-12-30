@@ -12,7 +12,7 @@ DistributedPathTracer addresses both the amount of work and the wait for feedbac
 
 ![Three ranks render on CUDA and reduce their buffers to rank zero for display](docs/images/architecture.svg)
 
-[Build and run](#build-and-run) · [Parallel design](#parallel-and-distributed-design) · [Experiments](#experiments) · [Code walkthrough](docs/CODE.md)
+[Build and run](#build-and-run) · [Fast MPI check](#fast-mpi-check) · [Parallel design](#parallel-and-distributed-design) · [Experiments](#experiments) · [Code walkthrough](docs/CODE.md)
 
 ## Build and run
 
@@ -41,13 +41,29 @@ mpiexec -n 2 .\DistributedPathTracer.exe
 
 **GPU placement matters.** Each process selects CUDA device 0 by default. Two ranks on the same host can compete for the same GPU. For a multi-host run, configure MS-MPI to place one rank on each GPU host, deploy the same build and runtime dependencies on each, and ensure rank 0 has desktop access. To use several GPUs on one host, expose a different device to each process or pass a node-local device index to Compute::Start. Check the startup logs before interpreting timings.
 
+## Fast MPI check
+
+From the repository root on Ubuntu 24.04, run the CPU-only check with GCC 14 and Open MPI.
+
+~~~bash
+sudo apt-get update
+sudo apt-get install -y g++-14 openmpi-bin libopenmpi-dev
+OMPI_CXX=g++-14 ./check.sh
+~~~
+
+The [test](tests/mpi_check.cpp) runs with 1, 2, 3 and 4 local MPI processes. Each run checks rank discovery, broadcast, reduction and shutdown. It also calls the same [tile ownership function](DPT.Compute/src/TileOwnership.hpp) as the CUDA kernel and verifies that each of 16 tiles has exactly one owner, including tiles along a partial right edge.
+
+Expect four `PASS` lines. Each run has a 20-second timeout. This check does not compile CUDA or launch the Windows viewer.
+
+[GitHub Actions](.github/workflows/check.yml) runs the check on pushes, pull requests and manual runs. Download the `mpi-check-linux` artifact for the log and, on success, the compiled Linux checker.
+
 ## Architecture
 
 | Project | Responsibility |
 | --- | --- |
 | [DPT.Application](DPT.Application/src/Application.cpp) | Starts MPI, selects the rank role, schedules passes and publishes previews. |
 | [DPT.Distributed](DPT.Distributed/src/Distributed.cpp) | Wraps MPI initialization, rank discovery, broadcast, reduction, shutdown and abort. |
-| [DPT.Compute](DPT.Compute/src/Compute.cu) | Owns CUDA memory and launches the [path tracing kernel](DPT.Compute/src/Kernels.cuh). |
+| [DPT.Compute](DPT.Compute/src/Compute.cu) | Manages [GPU memory](DPT.Compute/src/Device.cu) and launches the [path tracing kernel](DPT.Compute/src/Kernels.cuh). |
 | [DPT.Platform](DPT.Platform/src/Window.cpp) | Handles Win32 window messages and input. |
 | [DPT.Graphics](DPT.Graphics/src/Graphics.cpp) | Uploads the resolved image and presents it through Direct3D 11. |
 | [DPT.Core](DPT.Core/include/DPT/Core) | Provides logging, timing and Windows utilities. |
@@ -57,7 +73,7 @@ mpiexec -n 2 .\DistributedPathTracer.exe
 
 ### 1. MPI partitions the image
 
-Every rank runs the same executable with private memory. This is the **single program, multiple data (SPMD)** model. Rank 0 coordinates the job and also renders its share. Each rank calculates tile ownership independently, so no task queue or per-tile messages are needed.
+Every rank runs the same executable with private memory. This is the **single program, multiple data (SPMD)** model. Rank 0 coordinates the job and also renders its share. Each rank calculates [tile ownership](DPT.Compute/src/TileOwnership.hpp) independently, so no task queue or per-tile messages are needed.
 
 ~~~text
 tilesPerRow = ceil(width / tileSize)
@@ -71,7 +87,7 @@ The default 64 × 64 tiles form 20 columns and 12 rows. The bottom row is only 1
 
 ### 2. CUDA parallelizes pixels
 
-Each process launches a full-image grid of 16 × 16 thread blocks. Threads outside the image or assigned to another rank return immediately. Each remaining thread traces its pixel’s samples in a loop and updates one unique location. No atomic additions are needed. A tile describes MPI ownership while a block groups CUDA threads for execution.
+Each process launches a full-image grid of 16 × 16 thread blocks. Threads outside the image or assigned to another rank return immediately. Each remaining thread [traces its pixel’s samples](DPT.Compute/src/TracePath.cuh) in a loop and updates one unique location. No atomic additions are needed. A tile describes MPI ownership while a block groups CUDA threads for execution.
 
 The kernel derives random state from the seed, pixel coordinates and absolute sample index. Changing the number of ranks changes ownership while preserving the intended sample sequence. Different hardware and floating-point settings can still affect results.
 
@@ -116,15 +132,6 @@ StatisticalStudy/Data/
 ~~~
 
 The output directory is relative to the working directory. **Save previous results before rerunning** because the CSV is truncated and matching image names are reused. Timing covers rendering through GPU synchronization, excluding image download and file writing. Compare linear RGB values against the reference to estimate error. Checkpoints from the same seed share samples, so use different seeds when measuring run-to-run variation.
-
-## Render gallery
-
-| Early preview | Final preview |
-| --- | --- |
-| Add a capture at 32 SPP here. | Add a capture at 512 SPP here. |
-
-<!-- Replace the two cells above with ![32 SPP](docs/images/preview-32.png) and ![512 SPP](docs/images/preview-512.png). Use the same camera and crop. -->
-<!-- Optional experiment figure: add ![Error versus render time](docs/images/convergence.png) after analyzing the PFM and CSV files. -->
 
 See the [code walkthrough](docs/CODE.md) for configuration locations, buffer contracts, debugging and verification.
 
