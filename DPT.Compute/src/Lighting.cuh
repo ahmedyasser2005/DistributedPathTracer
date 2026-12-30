@@ -2,7 +2,6 @@
 
 #include "Scene.cuh"
 
-// --- Lighting and sampling ---
 __device__ float3 EstimateDirectLighting(
 const HitRecord& hit,
 unsigned int& state )

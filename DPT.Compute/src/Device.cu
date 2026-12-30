@@ -2,7 +2,6 @@
 #include "DPT/Compute/Common.hpp"
 #include "DPT/Compute/Compute.hpp"
 
-// --- CUDA device setup ---
 void dpt::Compute::Start( const uint32_t width, const uint32_t height, const int deviceIndex )
 {
 	assert( (width > 0u) && (height > 0u) && "Invalid compute framebuffer dimensions" );
@@ -24,10 +23,8 @@ void dpt::Compute::Start( const uint32_t width, const uint32_t height, const int
 	cudaDeviceProp properties{};
 	CUDA_CHECK( cudaGetDeviceProperties( &properties, m_deviceIndex ), "cudaGetDeviceProperties" );
 
-	// Force CUDA runtime context initialization without allocating probe memory.
 	CUDA_CHECK( cudaFree( nullptr ), "cudaFree" );
 
-	// --- GPU buffer allocation and initialization ---
 	m_width = width;
 	m_height = height;
 	m_pixelCount = static_cast<std::size_t>(width) * height;
@@ -50,7 +47,6 @@ void dpt::Compute::Start( const uint32_t width, const uint32_t height, const int
 	LINFO( "Compute started." );
 }
 
-// --- Resource cleanup ---
 void dpt::Compute::Shutdown() noexcept
 {
 	if( m_deviceAccumulation != nullptr )
@@ -71,7 +67,6 @@ void dpt::Compute::Shutdown() noexcept
 	m_deviceCount = 0;
 }
 
-// --- Render thread and buffer setup ---
 void dpt::Compute::BindThread() const
 {
 	CUDA_CHECK( cudaSetDevice( m_deviceIndex ), "cudaSetDevice" );
@@ -81,4 +76,20 @@ void dpt::Compute::ResetAccumulation() const
 {
 	assert( (m_deviceAccumulation != nullptr) && "Compute not started" );
 	CUDA_CHECK( cudaMemset( m_deviceAccumulation, 0, m_byteCount ), "cudaMemset" );
+}
+
+void dpt::Compute::Synchronize() const
+{
+	CUDA_CHECK( cudaDeviceSynchronize(), "RenderKernel execution" );
+}
+
+void dpt::Compute::DownloadAccumulation( float* dst, const std::size_t floatCount ) const
+{
+	assert( (m_deviceAccumulation != nullptr) && "Compute not started" );
+	assert( (dst != nullptr) && (floatCount >= m_floatCount) && "Destination buffer too small" );
+
+	CUDA_CHECK(
+		cudaMemcpy( dst, m_deviceAccumulation, m_byteCount, cudaMemcpyDeviceToHost ),
+		"cudaMemcpy"
+	);
 }

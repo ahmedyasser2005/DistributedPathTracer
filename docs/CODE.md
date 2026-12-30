@@ -4,6 +4,18 @@
 
 Follow one pixel from the application entry point to the screen, then use the checks below when changing the renderer.
 
+## File ownership
+
+| Stage | Owner | Files |
+| --- | --- | --- |
+| Startup and resources | Yasser | [Application.cpp](../DPT.Application/src/Application.cpp), [Distributed.cpp](../DPT.Distributed/src/Distributed.cpp), [Device.cu](../DPT.Compute/src/Device.cu) |
+| Rank, grid and pixel assignment | Hassan | [Process.cpp](../DPT.Distributed/src/Process.cpp), [Compute.cu](../DPT.Compute/src/Compute.cu), [Kernels.cuh](../DPT.Compute/src/Kernels.cuh), [TileOwnership.hpp](../DPT.Compute/src/TileOwnership.hpp) |
+| Computation and download | Yasser | [RenderPixel.cuh](../DPT.Compute/src/RenderPixel.cuh), [TracePath.cuh](../DPT.Compute/src/TracePath.cuh), [Device.cu](../DPT.Compute/src/Device.cu) |
+| MPI communication and validation | Hassan | [Collectives.cpp](../DPT.Distributed/src/Collectives.cpp), [mpi_check.cpp](../tests/mpi_check.cpp), [check.sh](../check.sh), [CI workflow](../.github/workflows/check.yml) |
+| Presentation and cleanup | Yasser | [Application.cpp](../DPT.Application/src/Application.cpp), [Device.cu](../DPT.Compute/src/Device.cu), [Distributed.cpp](../DPT.Distributed/src/Distributed.cpp) |
+
+Yasser maintains the public interfaces, rendering helpers and Visual Studio projects. Hassan maintains the MPI checks and workload assignment.
+
 ## Where to change settings
 
 These values are compiled into the executables. Rebuild after editing them.
@@ -15,7 +27,7 @@ These values are compiled into the executables. Rebuild after editing them.
 | SamplesPerPass and TileSize | [Application::RenderImage](../DPT.Application/src/Application.cpp) | 32 and 64 |
 | Device index | [Compute::Start](../DPT.Compute/include/DPT/Compute/Compute.hpp) | 0 |
 | CUDA block dimensions | [Compute::RenderPass](../DPT.Compute/src/Compute.cu) | 16 × 16 |
-| Geometry, camera and path depth | [HitScene, RenderKernel and TracePath](../DPT.Compute/src/Kernels.cuh) | Fixed scene and camera, depth limit 8 |
+| Geometry, camera and path depth | [HitScene](../DPT.Compute/src/Scene.cuh), [RenderPixel](../DPT.Compute/src/RenderPixel.cuh) and [TracePath](../DPT.Compute/src/TracePath.cuh) | Fixed scene and camera, depth limit 8 |
 | Experiment settings | [ExperimentConfig](../DPT.Experiments/src/ExperimentRunner.hpp) | Independent of viewer settings |
 
 ## Startup and process lifetime
@@ -32,9 +44,9 @@ Consider pixel (130, 70) in the default image with three ranks. Its tile column 
 
 [Compute::RenderPass](../DPT.Compute/src/Compute.cu) translates RenderPassDesc into kernel arguments. The first pass starts at sample 0 and the second at 32. The final batch is clipped to the remaining budget. A new render resets accumulation once before the loop.
 
-Inside [Kernels.cuh](../DPT.Compute/src/Kernels.cuh) the active thread performs these steps.
+[RenderKernel](../DPT.Compute/src/Kernels.cuh) checks bounds and tile ownership. Each active thread then calls [RenderPixel](../DPT.Compute/src/RenderPixel.cuh).
 
-1. **RenderKernel** hashes the seed, coordinates and sample index, jitters a point within the pixel and constructs a camera ray.
+1. **RenderPixel** hashes the seed, coordinates and sample index, jitters a point within the pixel and constructs a camera ray.
 2. **TracePath** tracks radiance received so far and throughput, the color weight applied to future contributions.
 3. **HitScene** tests scene geometry and keeps the closest hit. A miss adds the sky contribution. An emissive hit ends the path.
 4. **EstimateDirectLighting** explicitly samples the area light and tests visibility. This is next-event estimation. TracePath suppresses a subsequent direct emissive hit after a diffuse bounce to avoid counting that light twice.

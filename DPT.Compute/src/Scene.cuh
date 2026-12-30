@@ -2,7 +2,6 @@
 
 #include "Geometry.cuh"
 
-// --- Scene intersections ---
 __device__ bool HitScene(
 	const Ray& ray,
 	HitRecord& closestHit )
@@ -12,9 +11,7 @@ __device__ bool HitScene(
 
 	const float3 zero = make_float3( 0, 0, 0 );
 
-	// ------------------------------------------------
-	// 1. Procedural sphere gallery: 8 columns x 6 rows
-	// ------------------------------------------------
+	// Sphere gallery (8 × 6)
 
 	for( int row = 0; row < 6; ++row )
 	{
@@ -120,9 +117,7 @@ __device__ bool HitScene(
 		}
 	}
 
-	// ------------------------------------------------
 	// Architectural columns
-	// ------------------------------------------------
 
 	const float3 stone = make_float3( 0.68f, 0.62f, 0.51f );
 	const float3 darkStone = make_float3( 0.42f, 0.38f, 0.32f );
@@ -169,9 +164,7 @@ __device__ bool HitScene(
 		}
 	}
 
-	// ------------------------------------------------
-	// 2. Floor: checker pattern
-	// ------------------------------------------------
+	// Checkerboard floor
 
 	if( fabsf( ray.direction.y ) > 1.0e-6f )
 	{
@@ -205,9 +198,7 @@ __device__ bool HitScene(
 		}
 	}
 
-	// ------------------------------------------------
-	// 3. Back wall
-	// ------------------------------------------------
+	// Back wall
 
 	if( fabsf( ray.direction.z ) > 1.0e-6f )
 	{
@@ -230,9 +221,7 @@ __device__ bool HitScene(
 		}
 	}
 
-	// ------------------------------------------------
-	// 4. Left and right walls
-	// ------------------------------------------------
+	// Left and right walls
 
 	if( fabsf( ray.direction.x ) > 1.0e-6f )
 	{
@@ -275,9 +264,7 @@ __device__ bool HitScene(
 		}
 	}
 
-	// ------------------------------------------------
-	// 5. Ceiling with rectangular area light
-	// ------------------------------------------------
+	// Ceiling with rectangular area light
 
 	if( fabsf( ray.direction.y ) > 1.0e-6f )
 	{

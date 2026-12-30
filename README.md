@@ -62,7 +62,7 @@ Expect four `PASS` lines. Each run has a 20-second timeout. This check does not 
 | Project | Responsibility |
 | --- | --- |
 | [DPT.Application](DPT.Application/src/Application.cpp) | Starts MPI, selects the rank role, schedules passes and publishes previews. |
-| [DPT.Distributed](DPT.Distributed/src/Distributed.cpp) | Wraps MPI initialization, rank discovery, broadcast, reduction, shutdown and abort. |
+| [DPT.Distributed](DPT.Distributed/src/Distributed.cpp) | Manages MPI startup and shutdown, [rank discovery](DPT.Distributed/src/Process.cpp) and [collectives](DPT.Distributed/src/Collectives.cpp). |
 | [DPT.Compute](DPT.Compute/src/Compute.cu) | Manages [GPU memory](DPT.Compute/src/Device.cu) and launches the [path tracing kernel](DPT.Compute/src/Kernels.cuh). |
 | [DPT.Platform](DPT.Platform/src/Window.cpp) | Handles Win32 window messages and input. |
 | [DPT.Graphics](DPT.Graphics/src/Graphics.cpp) | Uploads the resolved image and presents it through Direct3D 11. |
@@ -87,7 +87,7 @@ The default 64 × 64 tiles form 20 columns and 12 rows. The bottom row is only 1
 
 ### 2. CUDA parallelizes pixels
 
-Each process launches a full-image grid of 16 × 16 thread blocks. Threads outside the image or assigned to another rank return immediately. Each remaining thread [traces its pixel’s samples](DPT.Compute/src/TracePath.cuh) in a loop and updates one unique location. No atomic additions are needed. A tile describes MPI ownership while a block groups CUDA threads for execution.
+Each process launches a full-image grid of 16 × 16 thread blocks. Threads outside the image or assigned to another rank return immediately. Each remaining thread [traces its pixel’s samples](DPT.Compute/src/RenderPixel.cuh) in a loop and updates one unique location. No atomic additions are needed. A tile describes MPI ownership while a block groups CUDA threads for execution.
 
 The kernel derives random state from the seed, pixel coordinates and absolute sample index. Changing the number of ranks changes ownership while preserving the intended sample sequence. Different hardware and floating-point settings can still affect results.
 

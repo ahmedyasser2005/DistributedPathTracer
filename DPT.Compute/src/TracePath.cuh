@@ -2,7 +2,6 @@
 
 #include "Lighting.cuh"
 
-// --- Path tracing ---
 __device__ float3 TracePath(
 	Ray ray,
 	unsigned int& state )
@@ -31,8 +30,7 @@ __device__ float3 TracePath(
 			hit.emission.y > 0.0f ||
 			hit.emission.z > 0.0f )
 		{
-			// Direct illumination is already estimated using
-			// light sampling after a diffuse bounce.
+			// Avoid counting direct light twice after a diffuse bounce.
 			if( depth == 0 || !previousWasDiffuse )
 			{
 				radiance = Add(
@@ -44,8 +42,7 @@ __device__ float3 TracePath(
 			return radiance;
 		}
 
-		// Next Event Estimation:
-		// Explicitly sample the area light.
+		// Sample the area light directly.
 		const float3 directLighting =
 			EstimateDirectLighting( hit, state );
 

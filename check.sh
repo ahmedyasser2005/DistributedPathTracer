@@ -5,7 +5,7 @@ build=$(mktemp -d)
 trap 'rm -f "$build/mpi_check"; rmdir "$build"' EXIT
 
 mpicxx -std=c++23 -IDPT.Compute/src -IDPT.Core/include -IDPT.Distributed/include \
-    DPT.Core/src/Logger.cpp DPT.Distributed/src/Distributed.cpp tests/mpi_check.cpp \
+    DPT.Core/src/Logger.cpp DPT.Distributed/src/{Distributed,Process,Collectives}.cpp tests/mpi_check.cpp \
     -lstdc++exp -o "$build/mpi_check"
 
 for ranks in 1 2 3 4; do

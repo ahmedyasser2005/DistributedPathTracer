@@ -4,7 +4,6 @@
 #include <cuda_runtime.h>
 #include <cmath>
 
-// --- Vector math ---
 __device__ float3 Add( float3 a, float3 b )
 {
 	return make_float3( a.x + b.x, a.y + b.y, a.z + b.z );
@@ -44,7 +43,6 @@ __device__ float3 Normalize( float3 v )
 	return Scale( v, rsqrtf( Dot( v, v ) ) );
 }
 
-// --- Random number generation ---
 __device__ unsigned int Hash( unsigned int x )
 {
 	x ^= x >> 16;

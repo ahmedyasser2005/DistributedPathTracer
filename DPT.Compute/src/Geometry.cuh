@@ -2,7 +2,6 @@
 
 #include "Math.cuh"
 
-// --- Geometry and intersections ---
 struct Ray
 {
 	float3 origin;

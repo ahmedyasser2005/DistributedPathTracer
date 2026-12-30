@@ -3,7 +3,6 @@
 #include "DPT/Compute/Compute.hpp"
 #include "Kernels.cuh"
 
-// --- Kernel launch ---
 void dpt::Compute::RenderPass( const RenderPassDesc& desc ) const
 {
 	assert( (m_deviceAccumulation != nullptr) && "Compute not started" );
@@ -18,7 +17,7 @@ void dpt::Compute::RenderPass( const RenderPassDesc& desc ) const
 		(m_height + blockSize.y - 1u) / blockSize.y
 	);
 
-	RenderKernel << <gridSize, blockSize >> > (
+	RenderKernel<<<gridSize, blockSize>>>(
 		m_deviceAccumulation,
 		static_cast<int>(m_width),
 		static_cast<int>(m_height),
@@ -31,21 +30,4 @@ void dpt::Compute::RenderPass( const RenderPassDesc& desc ) const
 	);
 
 	CUDA_CHECK( cudaGetLastError(), "RenderKernel launch" );
-}
-
-// --- Synchronization and download ---
-void dpt::Compute::Synchronize() const
-{
-	CUDA_CHECK( cudaDeviceSynchronize(), "RenderKernel execution" );
-}
-
-void dpt::Compute::DownloadAccumulation( float* dst, const std::size_t floatCount ) const
-{
-	assert( (m_deviceAccumulation != nullptr) && "Compute not started" );
-	assert( (dst != nullptr) && (floatCount >= m_floatCount) && "Destination buffer too small" );
-
-	CUDA_CHECK(
-		cudaMemcpy( dst, m_deviceAccumulation, m_byteCount, cudaMemcpyDeviceToHost ),
-		"cudaMemcpy"
-	);
 }

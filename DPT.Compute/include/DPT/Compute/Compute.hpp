@@ -28,23 +28,18 @@ namespace dpt
 			return compute;
 		}
 
-		// Initializes the CUDA device/context and allocates the accumulation buffer.
 		void Start( uint32_t width, uint32_t height, int deviceIndex = 0 );
 		void Shutdown() noexcept;
 
-		// CUDA's active device is thread-local; call once on any worker thread before launching.
+		// CUDA device selection is local to the calling CPU thread.
 		void BindThread() const;
 
-		// Zeroes the GPU accumulation buffer (e.g., before starting a new frame).
 		void ResetAccumulation() const;
 
-		// Launches one progressive sampling pass into the internal accumulation buffer.
 		void RenderPass( const RenderPassDesc& desc ) const;
 
-		// Blocks until pending CUDA work on the current device completes.
 		void Synchronize() const;
 
-		// Copies the RGBA32F accumulation buffer from GPU to host memory.
 		void DownloadAccumulation( float* dst, size_t floatCount ) const;
 
 		[[nodiscard]] uint32_t GetWidth() const noexcept { return m_width; }

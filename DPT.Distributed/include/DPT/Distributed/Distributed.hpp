@@ -24,15 +24,17 @@ namespace dpt
 		void ReduceSum( const float* localData, float* globalData, int count, int root = 0 ) const;
 		void Broadcast( int* data, int count, int root = 0 ) const;
 
-		[[nodiscard]] int GetRank() const noexcept { return m_rank; }
-		[[nodiscard]] int GetWorldSize() const noexcept { return m_worldSize; }
-		[[nodiscard]] bool IsCoordinator() const noexcept { return m_rank == 0; }
+		[[nodiscard]] int GetRank() const noexcept;
+		[[nodiscard]] int GetWorldSize() const noexcept;
+		[[nodiscard]] bool IsCoordinator() const noexcept;
 		[[nodiscard]] bool IsInitialized() const noexcept { return m_mpiInitialized; }
-
 
 	private:
 		Distributed() noexcept = default;
 		~Distributed() noexcept = default;
+
+		void IdentifyProcess();
+		void Barrier() const noexcept;
 
 		int m_rank{ 0 };
 		int m_worldSize{ 1 };

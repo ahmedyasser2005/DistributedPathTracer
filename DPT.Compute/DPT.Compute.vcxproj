@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="src\Kernels.cuh" />
+    <None Include="src\RenderPixel.cuh" />
     <None Include="src\Math.cuh" />
     <None Include="src\Geometry.cuh" />
     <None Include="src\Scene.cuh" />

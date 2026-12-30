@@ -18,10 +18,9 @@ void dpt::Distributed::Start( int& argc, char**& argv )
 	if( provided < MPI_THREAD_SERIALIZED )
 		throw std::runtime_error( "Insufficient MPI thread support (MPI_THREAD_SERIALIZED required)." );
 
-	MPI_Comm_rank( MPI_COMM_WORLD, &m_rank );
-	MPI_Comm_size( MPI_COMM_WORLD, &m_worldSize );
+	IdentifyProcess();
 
-	MPI_Barrier( MPI_COMM_WORLD );
+	Barrier();
 
 	LINFO( std::format( "[Rank {}/{}] Distributed started.", m_rank, m_worldSize ).c_str() );
 }
@@ -33,7 +32,7 @@ void dpt::Distributed::Shutdown() noexcept
 
 	LINFO( std::format( "[Rank {}] Shutting Distributed...", m_rank ).c_str() );
 
-	MPI_Barrier( MPI_COMM_WORLD );
+	Barrier();
 	MPI_Finalize();
 	m_mpiInitialized = false;
 
@@ -47,27 +46,4 @@ void dpt::Distributed::Abort( const int exitCode ) noexcept
 		m_mpiInitialized = false;
 		MPI_Abort( MPI_COMM_WORLD, exitCode );
 	}
-}
-
-void dpt::Distributed::ReduceSum( const float* localData, float* globalData, const int count, const int root ) const
-{
-	const int result = MPI_Reduce(
-		localData,
-		globalData,
-		count,
-		MPI_FLOAT,
-		MPI_SUM,
-		root,
-		MPI_COMM_WORLD
-	);
-
-	if( result != MPI_SUCCESS )
-		throw std::runtime_error( "MPI_Reduce failed." );
-}
-
-void dpt::Distributed::Broadcast( int* data, const int count, const int root ) const
-{
-	const int result = MPI_Bcast( data, count, MPI_INT, root, MPI_COMM_WORLD );
-	if( result != MPI_SUCCESS )
-		throw std::runtime_error( "MPI_Bcast failed." );
 }
