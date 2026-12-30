@@ -9,7 +9,7 @@ namespace dpt
 {
 	constexpr float PI = 3.14159265359f;
 
-	void CudaCheck( cudaError_t result, const char* operation )
+	inline void CudaCheck( cudaError_t result, const char* operation )
 	{
 		if( result != cudaSuccess )
 		{

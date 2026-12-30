@@ -17,6 +17,12 @@
   <ItemGroup>
     <None Include="cpp.hint" />
     <None Include="src\Kernels.cuh" />
+    <None Include="src\Math.cuh" />
+    <None Include="src\Geometry.cuh" />
+    <None Include="src\Scene.cuh" />
+    <None Include="src\Lighting.cuh" />
+    <None Include="src\TracePath.cuh" />
+    <None Include="src\TileOwnership.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\pch.cpp">
@@ -36,5 +42,6 @@
   </ItemGroup>
   <ItemGroup>
     <CudaCompile Include="src\Compute.cu" />
+    <CudaCompile Include="src\Device.cu" />
   </ItemGroup>
 </Project>
